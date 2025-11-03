@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cosmic Guidance - Your Astrological Compass</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Load Google Font (Inter) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;700&display=swap" rel="stylesheet">
+
+    <!-- ======== FIREBASE SDK (New) ======== -->
+    <script type="module">
+        // Import the functions you need from the SDKs you need
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, setLogLevel, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Your web app's Firebase configuration
+        // These variables are provided by the environment
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : { apiKey: "YOUR_API_KEY", authDomain: "YOUR_AUTH_DOMAIN", projectId: "YOUR_PROJECT_ID" };
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+        // Initialize Firebase
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        // Set log level for debugging
+        setLogLevel('Debug');
+
+        // Sign in (this is crucial for database rules)
+        try {
+            if (initialAuthToken) {
+                await signInWithCustomToken(auth, initialAuthToken);
+                console.log("Signed in with custom token.");
+            } else {
+                await signInAnonymously(auth);
+                console.log("Signed in anonymously.");
+            }
+        } catch (error) {
+            console.error("Authentication Error: ", error);
+        }
+
+        // Make db and auth globally available for the main script
+        window.db = db;
+        window.auth = auth;
+        window.appId = appId;
+        window.addDoc = addDoc;
+        window.collection = collection;
+        window.serverTimestamp = serverTimestamp;
+
+    </script>
+
+    <style>
+        /* Apply the font family */
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Simple background for the hero section */
+        .hero-section {
+            /* PASTE YOUR IMAGE URL HERE!
+              Replace the 'https://placehold.co/...' link below with the
+              direct link to the starry background image you just uploaded.
+            */
+            background-image: linear-gradient(rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.4)), url('https://www.vegamoontech.com/wp-content/uploads/2022/11/astrology-website-zodiac-chakra.png');
+            background-size: cover;
+            background-position: center;
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-gray-200">
+
+<!-- ======== HEADER & NAVIGATION ======== -->
+<header class="fixed top-0 left-0 right-0 z-50 bg-gray-900/80 backdrop-blur-md border-b border-gray-700/50">
+    <nav class="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 flex justify-between items-center h-20">
+        <!-- Logo -->
+        <a href="#" class="text-2xl font-bold text-white">
+            Cosmic Guidance
+        </a>
+
+        <!-- Navigation Links (Hidden on mobile) -->
+        <div class="hidden md:flex space-x-6 lg:space-x-8 items-center">
+            <a href="#" class="text-gray-300 hover:text-white transition-colors">Home</a>
+            <a href="#horoscope-grid" class="text-gray-300 hover:text-white transition-colors">Daily Horoscope</a>
+            <a href="#" class="open-kundali-modal text-gray-300 hover:text-white transition-colors">Kundali</a>
+            <a href="#" class="text-gray-300 hover:text-white transition-colors">Articles</a>
+            <a href="#" class="text-gray-300 hover:text-white transition-colors">Services</a>
+            <a href="#" class="text-gray-300 hover:text-white transition-colors">Contact Us</a>
+        </div>
+
+        <!-- Header Right (Hidden on mobile) -->
+        <div class="hidden md:flex items-center space-x-4">
+            <!-- Social Icons -->
+            <a href="#" class="text-gray-400 hover:text-white">
+                <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M22 12c0-5.523-4.477-10-10-10S2 6.477 2 12c0 4.991 3.657 9.128 8.438 9.878v-6.987h-2.54V12h2.54V9.797c0-2.506 1.492-3.89 3.777-3.89 1.094 0 2.238.195 2.238.195v2.46h-1.26c-1.243 0-1.63.771-1.63 1.562V12h2.773l-.443 2.89h-2.33v6.988C18.343 21.128 22 16.991 22 12z" clip-rule="evenodd" /></svg>
+            </a>
+            <a href="#" class="text-gray-400 hover:text-white">
+                <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.29 20.251c7.547 0 11.675-6.253 11.675-11.675 0-.178 0-.355-.012-.53A8.348 8.348 0 0022 5.92a8.19 8.19 0 01-2.357.646 4.118 4.118 0 001.804-2.27 8.224 8.224 0 01-2.605.996 4.107 4.107 0 00-6.993 3.743 11.65 11.65 0 01-8.457-4.287 4.106 4.106 0 001.27 5.477A4.072 4.072 0 012.8 9.713v.052a4.107 4.107 0 003.292 4.022 4.095 4.095 0 01-1.853.07 4.108 4.108 0 003.834 2.85A8.233 8.233 0 012 18.407a11.616 11.616 0 006.29 1.84" /></svg>
+            </a>
+            <!-- CTA Button -->
+            <a href="#" class="open-kundali-modal ml-4 px-5 py-2.5 rounded-lg text-sm font-semibold text-gray-900 bg-purple-400 hover:bg-purple-300 transition-colors shadow-lg">
+                Get Your Reading
+            </a>
+        </div>
+
+        <!-- Mobile Menu Button (you would add JS to toggle this) -->
+        <div class="md:hidden">
+            <button id="mobile-open-button" class="text-gray-300 hover:text-white">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7"></path></svg>
+            </button>
+        </div>
+    </nav>
+</header>
+
+<!-- ======== HERO SECTION (MAIN BANNER) ======== -->
+<main>
+    <section class="hero-section h-screen min-h-[700px] flex items-center justify-center text-center text-white pt-20">
+        <div class="max-w-3xl px-4">
+            <h1 class="text-4xl sm:text-5xl md:text-6xl font-bold leading-tight mb-6 text-shadow-lg">
+                Unveiling Your Cosmic Blueprint
+            </h1>
+            <p class="text-lg sm:text-xl md:text-2xl font-light text-gray-200 mb-10">
+                Personalized Horoscopes, Detailed Kundali Reports, and Expert Astrological Insights for Your Journey.
+            </p>
+            <a href="#" class="open-kundali-modal inline-block px-8 py-4 rounded-lg text-lg font-semibold text-white bg-transparent border-2 border-white hover:bg-white hover:text-gray-900 transition-all duration-300 ease-in-out transform hover:-translate-y-1">
+                Start Your Journey
+            </a>
+        </div>
+    </section>
+
+    <!-- ======== DAILY HOROSCOPE GRID ======== -->
+    <section id="horoscope-grid" class="py-20 sm:py-28 bg-gray-900">
+        <div class="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <h2 class="text-3xl sm:text-4xl font-bold text-center text-white mb-16">
+                Your Daily Horoscope
+            </h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+
+                <!-- Aries -->
+                <div class="zodiac-card bg-gray-800/70 p-6 rounded-2xl shadow-xl border border-purple-800/30 text-center transition-all duration-300 hover:transform hover:-translate-y-2 hover:shadow-purple-500/10" data-sign="Aries">
+                    <svg class="w-16 h-16 mx-auto mb-4 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1.75C12 1.75 14 3.75 14 7C14 10.25 12 12.25 12 12.25C12 12.25 10 10.25 10 7C10 3.75 12 1.75 12 1.75Z"></path><path d="M10 7H14"></path><path d="M12 12.25V22.25"></path><path d="M9 16.25H15"></path></svg>
+                    <h3 class="text-2xl font-semibold text-purple-300 mb-2">Aries</h3>
+                    <p class="text-gray-300 text-sm mb-4">Today is a day of new beginnings. Your energy is high, making it perfect for starting a new project.</p>
+                    <a href="#" class="open-horoscope-modal font-semibold text-purple-400 hover:text-purple-300 transition-colors">Read More &rarr;</a>
+                </div>
+
+                <!-- Taurus -->
+                <div class="zodiac-card bg-gray-800/70 p-6 rounded-2xl shadow-xl border border-purple-800/30 text-center transition-all duration-300 hover:transform hover:-translate-y-2 hover:shadow-purple-500/10" data-sign="Taurus">
+                    <svg class="w-16 h-16 mx-auto mb-4 text-purple-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20z"></path><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"></path><path d="M12 12v10"></path></svg>
+                    <h3 class="text-2xl font-semibold text-purple-300 mb-2">Taurus</h3>
+                    <p class="text-gray-300 text-sm mb-4">Focus on your finances and personal values. A stable and practical approach will yield the best results.</p>
+                    <a href="#" class="open-horoscope-modal font-semibold text-purple-400 hover:text-purple-300 transition-colors">Read More &rarr;</a>
+                </div>
+
+                <!-- Gemini -->
+                <div class="zodiac-card bg-gray-800/70 p-6 rounded-2xl shadow-xl border border-purple-800/30 text-center transition-all duration-300 hover:transform hover:-translate-y-2 hover:shadow-purple-500/10" data-sign="Gemini">
+                    <svg class="w-16 h-16 mx-auto mb-4 text-purple-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.929 4.929a10 10 0 1 1 14.142 14.142A10 10 0 0 1 4.93 4.93z"></path><path d="M4.929 19.071L19.07 4.93"></path></svg>
+                    <h3 class="text-2xl font-semibold text-purple-300 mb-2">Gemini</h3>
+                    <p class="text-gray-300 text-sm mb-4">Communication is key today. Express your ideas clearly and listen to others' perspectives.</p>
+                    <a href="#" class="open-horoscope-modal font-semibold text-purple-400 hover:text-purple-300 transition-colors">Read More &rarr;</a>
+                </div>
+
+                <!-- Cancer -->
+                <div class="zodiac-card bg-gray-800/70 p-6 rounded-2xl shadow-xl border border-purple-800/30 text-center transition-all duration-300 hover:transform hover:-translate-y-2 hover:shadow-purple-500/10" data-sign="Cancer">
+                    <svg class="w-16 h-16 mx-auto mb-4 text-purple-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12A10 10 0 0 1 12 2a10 10 0 0 1 10 10 10 10 0 0 1-10 10 10 10 0 0 1-10-10z"></path><path d="M2 12h20"></path></svg>
+                    <h3 class="text-2xl font-semibold text-purple-300 mb-2">Cancer</h3>
+                    <p class="text-gray-300 text-sm mb-4">Pay attention to your intuition and home life. It's a good day for self-care and connecting with family.</p>
+                    <a href="#" class="open-horoscope-modal font-semibold text-purple-400 hover:text-purple-300 transition-colors">Read More &rarr;</a>
+                </div>
+
+                <!-- Leo -->
+                <div class="zodiac-card bg-gray-800/70 p-6 rounded-2xl shadow-xl border border-purple-800/30 text-center transition-all duration-300 hover:transform hover:-translate-y-2 hover:shadow-purple-500/10" data-sign="Leo">
+                    <svg class="w-16 h-16 mx-auto mb-4 text-purple-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2z"></path><path d="M12 8a4 4 0 1 0 4 4"></path></svg>
+                    <h3 class="text-2xl font-semibold text-purple-300 mb-2">Leo</h3>
+                    <p class="text-gray-300 text-sm mb-4">Your creativity is shining. Step into the spotlight and share your unique talents with the world.</p>
+                    <a href="#" class="open-horoscope-modal font-semibold text-purple-400 hover:text-purple-300 transition-colors">Read More &rarr;</a>
+                </div>
+
+                <!-- Virgo -->
+                <div class="zodiac-card bg-gray-800/70 p-6 rounded-2xl shadow-xl border border-purple-800/30 text-center transition-all duration-300 hover:transform hover:-translate-y-2 hover:shadow-purple-500/10" data-sign="Virgo">
+                    <svg class="w-16 h-16 mx-auto mb-4 text-purple-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.929 4.929a10 10 0 1 1 14.142 14.142A10 10 0 0 1 4.93 4.93z"></path><path d="M4.929 19.071L12 12l7.071-7.071"></path><path d="M12 12l-7.071 7.071"></path></svg>
+                    <h3 class="text-2xl font-semibold text-purple-300 mb-2">Virgo</h3>
+                    <p class="text-gray-300 text-sm mb-4">A detail-oriented task needs your attention. Focus on organization and efficiency for success.</p>
+                    <a href="#" class="open-horoscope-modal font-semibold text-purple-400 hover:text-purple-300 transition-colors">Read More &rarr;</a>
+                </div>
+
+                <!-- Libra -->
+                <div class="zodiac-card bg-gray-800/70 p-6 rounded-2xl shadow-xl border border-purple-800/30 text-center transition-all duration-300 hover:transform hover:-translate-y-2 hover:shadow-purple-500/10" data-sign="Libra">
+                    <svg class="w-16 h-16 mx-auto mb-4 text-purple-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 7h20"></path><path d="M6 7l6-5 6 5"></path><path d="M12 2v20"></path><path d="M4 17h16"></path></svg>
+                    <h3 class="text-2xl font-semibold text-purple-300 mb-2">Libra</h3>
+                    <p class="text-gray-300 text-sm mb-4">Relationships are in focus. Seek balance and harmony in your interactions with others.</p>
+                    <a href="#" class="open-horoscope-modal font-semibold text-purple-400 hover:text-purple-300 transition-colors">Read More &rarr;</a>
+                </div>
+
+                <!-- Scorpio -->
+                <div class="zodiac-card bg-gray-800/70 p-6 rounded-2xl shadow-xl border border-purple-800/30 text-center transition-all duration-300 hover:transform hover:-translate-y-2 hover:shadow-purple-500/10" data-sign="Scorpio">
+                    <svg class="w-16 h-16 mx-auto mb-4 text-purple-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.929 4.929a10 10 0 1 1 14.142 14.142A10 10 0 0 1 4.93 4.93z"></path><path d="M12 12l4.243 4.243 2.828-2.828"></path><path d="M4.929 19.071L12 12"></path></svg>
+                    <h3 class="text-2xl font-semibold text-purple-300 mb-2">Scorpio</h3>
+                    <p class="text-gray-300 text-sm mb-4">A transformative day. Let go of what no longer serves you to make room for powerful new energy.</p>
+                    <a href="#" class="open-horoscope-modal font-semibold text-purple-400 hover:text-purple-300 transition-colors">Read More &rarr;</a>
+                </div>
+
+                <!-- Sagittarius -->
+                <div class="zodiac-card bg-gray-800/70 p-6 rounded-2xl shadow-xl border border-purple-800/30 text-center transition-all duration-300 hover:transform hover:-translate-y-2 hover:shadow-purple-500/10" data-sign="Sagittarius">
+                    <svg class="w-16 h-16 mx-auto mb-4 text-purple-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19l14-14"></path><path d="M13 5h6v6"></path><path d="M5 12H12"></path></svg>
+                    <h3 class="text-2xl font-semibold text-purple-300 mb-2">Sagittarius</h3>
+                    <p class="text-gray-300 text-sm mb-4">Adventure calls. Look for opportunities to expand your horizons, whether through travel or learning.</p>
+                    <a href="#" class="open-horoscope-modal font-semibold text-purple-400 hover:text-purple-300 transition-colors">Read More &rarr;</a>
+                </div>
+
+                <!-- Capricorn -->
+                <div class="zodiac-card bg-gray-800/70 p-6 rounded-2xl shadow-xl border border-purple-800/30 text-center transition-all duration-300 hover:transform hover:-translate-y-2 hover:shadow-purple-500/10" data-sign="Capricorn">
+                    <svg class="w-16 h-16 mx-auto mb-4 text-purple-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.929 4.929a10 10 0 1 1 14.142 14.142A10 10 0 0 1 4.93 4.93z"></path><path d="M12 12l-7.071 7.071"></path><path d="M12 12V2"></path></svg>
+                    <h3 class="text-2xl font-semibold text-purple-300 mb-2">Capricorn</h3>
+                    <p class="text-gray-300 text-sm mb-4">Your career and public reputation are highlighted. Your hard work is paying off, so keep climbing.</p>
+                    <a href="#" class="open-horoscope-modal font-semibold text-purple-400 hover:text-purple-300 transition-colors">Read More &rarr;</a>
+                </div>
+
+                <!-- Aquarius -->
+                <div class="zodiac-card bg-gray-800/70 p-6 rounded-2xl shadow-xl border border-purple-800/30 text-center transition-all duration-300 hover:transform hover:-translate-y-2 hover:shadow-purple-500/10" data-sign="Aquarius">
+                    <svg class="w-16 h-16 mx-auto mb-4 text-purple-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10h16"></path><path d="M4 14h16"></path><path d="M6 10l2-4 2 4"></path><path d="M14 14l2-4 2 4"></path></svg>
+                    <h3 class="text-2xl font-semibold text-purple-300 mb-2">Aquarius</h3>
+                    <p class="text-gray-300 text-sm mb-4">Connect with your community or friends. Your innovative ideas can make a big difference to the group.</p>
+                    <a href="#" class="open-horoscope-modal font-semibold text-purple-400 hover:text-purple-300 transition-colors">Read More &rarr;</a>
+                </div>
+
+                <!-- Pisces -->
+                <div class="zodiac-card bg-gray-800/70 p-6 rounded-2xl shadow-xl border border-purple-800/30 text-center transition-all duration-300 hover:transform hover:-translate-y-2 hover:shadow-purple-500/10" data-sign="Pisces">
+                    <svg class="w-16 h-16 mx-auto mb-4 text-purple-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path><path d="M6 15l6-6 6 6"></path></svg>
+                    <h3 class="text-2xl font-semibold text-purple-300 mb-2">Pisces</h3>
+                    <p class="text-gray-300 text-sm mb-4">Listen to your dreams and intuition. It's a highly spiritual and creative day for you.</p>
+                    <a href="#" class="open-horoscope-modal font-semibold text-purple-400 hover:text-purple-300 transition-colors">Read More &rarr;</a>
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+</main>
+
+<!-- ======== FOOTER ======== -->
+<footer class="py-16 bg-gray-900/80 border-t border-gray-700/50">
+    <div class="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 text-center text-gray-400">
+        <p>&copy; 2025 Cosmic Guidance. All rights reserved.</p>
+        <p class="text-sm mt-2">For entertainment purposes only. Please consult a qualified professional for advice.</p>
+    </div>
+</footer>
+
+<!-- ======== MOBILE MENU OVERLAY (New) ======== -->
+<div id="mobile-menu" class="hidden fixed inset-0 bg-gray-900 z-50 p-6">
+    <div class="flex justify-between items-center mb-10">
+        <a href="#" class="text-2xl font-bold text-white">
+            Cosmic Guidance
+        </a>
+        <button id="mobile-close-button" class="text-gray-300 hover:text-white">
+            <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+        </button>
+    </div>
+    <div class="flex flex-col space-y-6 text-center">
+        <a href="#" class="text-2xl text-gray-300 hover:text-white transition-colors">Home</a>
+        <a href="#horoscope-grid" class="mobile-nav-link text-2xl text-gray-300 hover:text-white transition-colors">Daily Horoscope</a>
+        <a href="#" class="open-kundali-modal mobile-nav-link text-2xl text-gray-300 hover:text-white transition-colors">Kundali</a>
+        <a href="#" class="text-2xl text-gray-300 hover:text-white transition-colors">Articles</a>
+        <a href="#" class="text-2xl text-gray-300 hover:text-white transition-colors">Services</a>
+        <a href="#" class="text-2xl text-gray-300 hover:text-white transition-colors">Contact Us</a>
+    </div>
+</div>
+
+<!-- ======== KUNDALI MODAL (New) ======== -->
+<div id="kundali-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <!-- Modal Content -->
+    <div class="bg-gray-800 w-full max-w-md p-8 rounded-2xl shadow-xl border border-purple-800/50 relative">
+        <button id="modal-close-button" class="absolute top-4 right-5 text-gray-400 hover:text-white">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+        </button>
+        <h2 class="text-2xl font-bold text-white text-center mb-6">Generate Your Kundali</h2>
+        <form>
+            <div class="space-y-4">
+                <div>
+                    <label for="name" class="block text-sm font-medium text-purple-300 mb-1">Full Name</label>
+                    <input type="text" id="name" class="w-full px-4 py-2.5 rounded-lg bg-gray-700 text-white border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500">
+                </div>
+                <div>
+                    <label for="dob" class="block text-sm font-medium text-purple-300 mb-1">Date of Birth</label>
+                    <input type="date" id="dob" class="w-full px-4 py-2.5 rounded-lg bg-gray-700 text-white border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500">
+                </div>
+                <div>
+                    <label for="tob" class="block text-sm font-medium text-purple-300 mb-1">Time of Birth</label>
+                    <input type="time" id="tob" class="w-full px-4 py-2.5 rounded-lg bg-gray-700 text-white border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500">
+                </div>
+                <div>
+                    <label for="pob" class="block text-sm font-medium text-purple-300 mb-1">Place of Birth (City, Country)</label>
+                    <input type="text" id="pob" class="w-full px-4 py-2.5 rounded-lg bg-gray-700 text-white border border-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500">
+                </div>
+                <button type="submit" class="w-full mt-2 px-6 py-3 rounded-lg text-base font-semibold text-gray-900 bg-purple-400 hover:bg-purple-300 transition-colors shadow-lg">
+                    Generate My Report
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ======== HOROSCOPE MODAL (New) ======== -->
+<div id="horoscope-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <!-- Modal Content -->
+    <div class="bg-gray-800 w-full max-w-2xl p-6 sm:p-8 rounded-2xl shadow-xl border border-purple-800/50 relative">
+        <button id="horoscope-modal-close-button" class="absolute top-4 right-5 text-gray-400 hover:text-white">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+        </button>
+
+        <!-- Modal Header -->
+        <div class="flex items-center mb-6">
+            <div id="horoscope-modal-icon" class="w-16 h-16 text-purple-400 mr-4">
+                <!-- Icon will be inserted by JS -->
+            </div>
+            <div>
+                <h2 id="horoscope-modal-title" class="text-3xl font-bold text-white">Zodiac Sign</h2>
+                <p class="text-lg text-purple-300">Daily Horoscope</p>
+            </div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="mb-4 border-b border-gray-700">
+            <nav class="-mb-px flex space-x-4 sm:space-x-6 overflow-x-auto" aria-label="Tabs">
+                <button class="horoscope-tab-button whitespace-nowrap py-3 px-1 border-b-2 font-medium text-sm border-purple-500 text-purple-400" data-tab="yesterday">
+                    Yesterday
+                </button>
+                <button class="horoscope-tab-button whitespace-nowrap py-3 px-1 border-b-2 font-medium text-sm border-transparent text-gray-400 hover:text-gray-300 hover:border-gray-500" data-tab="today">
+                    Today
+                </button>
+                <button class="horoscope-tab-button whitespace-nowrap py-3 px-1 border-b-2 font-medium text-sm border-transparent text-gray-400 hover:text-gray-300 hover:border-gray-500" data-tab="tomorrow">
+                    Tomorrow
+                </button>
+                <!-- New Tabs -->
+                <button class="horoscope-tab-button whitespace-nowrap py-3 px-1 border-b-2 font-medium text-sm border-transparent text-gray-400 hover:text-gray-300 hover:border-gray-500" data-tab="month">
+                    This Month
+                </button>
+                <button class="horoscope-tab-button whitespace-nowrap py-3 px-1 border-b-2 font-medium text-sm border-transparent text-gray-400 hover:text-gray-300 hover:border-gray-500" data-tab="year">
+                    This Year
+                </button>
+            </nav>
+        </div>
+
+        <!-- Tab Content -->
+        <div class="text-gray-300 leading-relaxed h-48 overflow-y-auto">
+            <div id="horoscope-content-yesterday" class="horoscope-tab-content">
+                <!-- Yesterday's horoscope text will be inserted by JS -->
+            </div>
+            <div id="horoscope-content-today" class="horoscope-tab-content hidden">
+                <!-- Today's horoscope text will be inserted by JS -->
+            </div>
+            <div id="horoscope-content-tomorrow" class="horoscope-tab-content hidden">
+                <!-- Tomorrow's horoscope text will be inserted by JS -->
+            </div>
+            <!-- New Tab Content -->
+            <div id="horoscope-content-month" class="horoscope-tab-content hidden">
+                <!-- This Month's horoscope text will be inserted by JS -->
+            </div>
+            <div id="horoscope-content-year" class="horoscope-tab-content hidden">
+                <!-- This Year's horoscope text will be inserted by JS -->
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<!-- ======== KUNDALI RESULT MODAL (New) ======== -->
+<div id="kundali-result-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <!-- Modal Content -->
+    <div class="bg-gray-800 w-full max-w-4xl p-6 sm:p-8 rounded-2xl shadow-xl border border-purple-800/50 relative">
+        <button id="kundali-result-close-button" class="absolute top-4 right-5 text-gray-400 hover:text-white">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+        </button>
+
+        <h2 class="text-3xl font-bold text-white text-center mb-6">Your Kundali Chart</h2>
+
+        <div class="flex flex-col md:flex-row gap-6">
+            <!-- Chart SVG -->
+            <div class="w-full md:w-1/2 lg:w-2/5 flex items-center justify-center">
+                <svg id="kundali-chart-svg" viewBox="0 0 300 300" class="w-full max-w-[300px] md:max-w-full" stroke-width="1.5" stroke="rgb(192 132 252 / 0.6)" fill="none">
+                    <!-- Chart will be drawn here by JS -->
+                </svg>
+            </div>
+
+            <!-- Details Tables -->
+            <div class="w-full md:w-1/2 lg:w-3/5 text-gray-300">
+                <div class="mb-6">
+                    <h3 class="text-xl font-semibold text-purple-300 mb-3">Basic Details</h3>
+                    <div class="grid grid-cols-2 gap-2 bg-gray-700/50 p-4 rounded-lg">
+                        <span class="font-medium">Name:</span>
+                        <span id="kundali-result-name" class="text-white"></span>
+                        <span class="font-medium">Ascendant:</span>
+                        <span id="kundali-result-ascendant" class="text-white"></span>
+                        <span class="font-medium">Moon Sign (Rashi):</span>
+                        <span id="kundali-result-moonSign" class="text-white"></span>
+                    </div>
+                </div>
+
+                <div>
+                    <h3 class="text-xl font-semibold text-purple-300 mb-3">Planetary Positions</h3>
+                    <table class="w-full text-left table-auto">
+                        <thead class="bg-gray-700/50">
+                        <tr>
+                            <th class="p-3">Planet</th>
+                            <th class="p-3">House</th>
+                        </tr>
+                        </thead>
+                        <tbody id="kundali-planets-table" class="divide-y divide-gray-700">
+                        <!-- Planet rows will be inserted by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<!-- ======== JAVASCRIPT (New) ======== -->
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+
+        // --- Mobile Menu Functionality ---
+        const mobileOpenButton = document.getElementById('mobile-open-button');
+        const mobileCloseButton = document.getElementById('mobile-close-button');
+        const mobileMenu = document.getElementById('mobile-menu');
+        const mobileNavLinks = document.querySelectorAll('.mobile-nav-link');
+
+        mobileOpenButton.addEventListener('click', () => {
+            mobileMenu.classList.remove('hidden');
+        });
+
+        mobileCloseButton.addEventListener('click', () => {
+            mobileMenu.classList.add('hidden');
+        });
+
+        // Close menu when a nav link is clicked (for in-page anchors)
+        mobileNavLinks.forEach(link => {
+            link.addEventListener('click', () => {
+                mobileMenu.classList.add('hidden');
+            });
+        });
+
+        // --- Kundali Modal Functionality ---
+        const modal = document.getElementById('kundali-modal');
+        const modalCloseButton = document.getElementById('modal-close-button');
+        const openModalButtons = document.querySelectorAll('.open-kundali-modal');
+
+        openModalButtons.forEach(button => {
+            button.addEventListener('click', (e) => {
+                e.preventDefault(); // Prevent page jump from href="#"
+                modal.classList.remove('hidden');
+            });
+        });
+
+        const closeModal = () => {
+            modal.classList.add('hidden');
+        }
+
+        modalCloseButton.addEventListener('click', closeModal);
+
+        // Close modal by clicking on the background
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) {
+                closeModal();
+            }
+        });
+
+        // Handle form submission (prevents page reload)
+        modal.querySelector('form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            // --- MODIFIED FOR DATABASE ---
+            // 1. Get user ID and database instance from the window
+            const auth = window.auth;
+            const db = window.db;
+            const appId = window.appId;
+            const userId = auth.currentUser ? auth.currentUser.uid : null;
+
+            if (!db || !userId) {
+                console.error("Firebase not initialized or user not authenticated.");
+                alert("Error: Could not connect to the database. Please try again.");
+                return;
+            }
+
+            // 2. Get form data
+            const name = document.getElementById('name').value;
+            const dob = document.getElementById('dob').value;
+            const tob = document.getElementById('tob').value;
+            const pob = document.getElementById('pob').value;
+
+            if (!name || !dob || !tob || !pob) {
+                alert("Please fill out all fields.");
+                return;
+            }
+
+            // 3. Save data to Firestore
+            try {
+                // This path stores the data privately for the user
+                const kundaliCollectionPath = `artifacts/${appId}/users/${userId}/kundalis`;
+                const docRef = await window.addDoc(window.collection(db, kundaliCollectionPath), {
+                    name: name,
+                    dateOfBirth: dob,
+                    timeOfBirth: tob,
+                    placeOfBirth: pob,
+                    createdAt: window.serverTimestamp()
+                });
+
+                console.log("Document written with ID: ", docRef.id);
+                alert('Your birth details have been saved! Generating your Kundali...');
+                closeModal();
+
+                // --- 4. SIMULATE CALLING YOUR ASTROLOGY API ---
+
+                // Show a "loading" state (optional)
+                // You could show a proper loading spinner modal here
+
+                // This simulates the 2-second delay of a real API call
+                const kundaliData = await simulateAstroAPICall(name, dob, tob, pob);
+
+                // 5. Populate and show the Kundali Result modal
+                populateKundaliModal(kundaliData);
+                document.getElementById('kundali-result-modal').classList.remove('hidden');
+
+                /*
+                // Example of what a REAL API call would look like:
+
+                // 1. Get Lat/Lon from a Geocoding API
+                // const geoResponse = await fetch(`https://api.geocoding-provider.com/search?q=${pob}&key=YOUR_GEO_API_KEY`);
+                // const geoData = await geoResponse.json();
+
+                // 2. Call the Astrology API
+                const apiData = {
+                    day: new Date(dob).getDate(),
+                    month: new Date(dob).getMonth() + 1,
+                    year: new Date(dob).getFullYear(),
+                    hour: tob.split(':')[0],
+                    min: tob.split(':')[1],
+                    lat: 18.5204, // <-- From geoData
+                    lon: 73.8567, // <-- From geoData
+                    tzone: 5.5      // <-- From geoData
+                };
+                const astroResponse = await fetch('https://api.your-astrology-provider.com/v1/kundali', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': 'Bearer YOUR_ASTRO_API_KEY'
+                    },
+                    body: JSON.stringify(apiData)
+                });
+                const realKundaliData = await astroResponse.json();
+                populateKundaliModal(realKundaliData);
+                document.getElementById('kundali-result-modal').classList.remove('hidden');
+                */
+
+            } catch (error) {
+                console.error("Error adding document: ", error);
+                alert("Error: Could not save your details. Please try again.");
+            }
+        });
+
+
+        // --- Horoscope Modal Functionality (New) ---
+
+        // Dummy data for horoscopes. In a real app, this would come from an API.
+        // TODO: To get "next month" and "current year" horoscopes,
+        // you must replace this static object with a call to a Horoscope API.
+        const horoscopeData = {
+            Aries: {
+                yesterday: "Yesterday was a whirlwind of activity. You may have felt a bit scattered, but your energy was high. A conversation in the evening brought a new perspective.",
+                today: "Today is a day of new beginnings. Your energy is high, making it perfect for starting a new project. Trust your instincts and lead the charge. Avoid impulsive decisions in the afternoon.",
+                tomorrow: "Tomorrow, focus on teamwork. Collaborating with others will bring more success than going it alone. A financial opportunity may present itself, so keep your eyes open.",
+                month: "This month is all about your career. A major project could reach a milestone, bringing recognition. Focus on communication with superiors. Your social life also gets a boost around the15th.",
+                year: "This will be a transformative year for you, Aries. Expect major shifts in your personal identity and partnerships. While challenges may arise in the spring, the autumn brings opportunities for significant growth and travel."
+            },
+            Taurus: {
+                yesterday: "You were focused on comfort and security yesterday. It was a good day for nesting and enjoying simple pleasures. A financial matter may have been on your mind.",
+                today: "Focus on your finances and personal values. A stable and practical approach will yield the best results. Treat yourself to something small that brings you joy, but avoid major splurges.",
+                tomorrow: "Tomorrow is a good day for learning. A new skill or piece of information could be valuable. Be patient with a friend or family member who seems stubborn.",
+                month: "This month, travel and education are highlighted. You may feel a strong urge to broaden your horizons. A long-distance connection could become more important. Financially, be conservative.",
+                year: "This year focuses on your financial and personal resources. You'll have opportunities to build lasting security. Relationships will be tested and strengthened. A new source of income may appear in the summer."
+            },
+            // ... (Added month/year for all other signs)
+            Gemini: {
+                yesterday: "Your mind was buzzing with ideas yesterday. You likely juggled multiple tasks or conversations. A short trip or a new piece of news was significant.",
+                today: "Communication is key today. Express your ideas clearly and listen to others' perspectives. You might find yourself playing mediator between two friends. A brilliant idea strikes in the evening.",
+                tomorrow: "Focus on your career tomorrow. An important email or meeting could set the stage for advancement. Double-check your work for small errors.",
+                month: "This month is about deep transformations and shared resources. You might be dealing with loans, taxes, or joint finances. An intense conversation leads to a breakthrough.",
+                year: "A major year for you, Gemini! The focus is on your personal identity and how you present yourself to the world. You'll reinvent yourself in some way. Career takes a fantastic leap forward after September."
+            },
+            Cancer: {
+                yesterday: "You were in a sensitive and nurturing mood. Home and family were your top priorities. You might have felt a bit nostalgic or reflective.",
+                today: "Pay attention to your intuition and home life. It's a good day for self-care and connecting with family. A deep emotional insight helps you understand a situation better.",
+                tomorrow: "Tomorrow, your focus shifts to creativity and fun. Allow yourself to play and express your inner child. A romantic gesture, given or received, is highlighted.",
+                month: "Partnerships are the central theme this month. This applies to both romantic and business relationships. A new agreement could be signed, or an old one renegotiated. Seek balance.",
+                year: "This year is one for quiet reflection and inner work. You'll be clearing out old emotional baggage to make way for a new chapter. Your intuition will be your strongest guide. A dream project finds funding."
+            },
+            Leo: {
+                yesterday: "You were feeling generous and playful. The spotlight was on you, and you likely enjoyed the attention. A creative project got a boost.",
+                today: "Your creativity is shining. Step into the spotlight and share your unique talents with the world. Your natural leadership qualities are in high demand. Be generous with your praise for others.",
+                tomorrow: "Home and family take center stage tomorrow. You may feel like tidying up your space or hosting a small gathering. Listen to a gut feeling about a domestic matter.",
+                month: "Your daily routine and health are in focus. It's a great month to start a new wellness regimen. You'll be busy at work, but your efficiency wins the day. Tidy up your workspace.",
+                year: "This year highlights your friendships, social networks, and long-term dreams. You may join a new group or community that shares your ideals. A long-held wish could finally come true."
+            },
+            Virgo: {
+                yesterday: "You were in an analytical and helpful mood. Organizing your space or schedule brought you peace. You may have done a favor for a friend or colleague.",
+                today: "A detail-oriented task needs your attention. Focus on organization and efficiency for success. Your practical advice will be highly valued. Don't forget to take breaks.",
+                tomorrow: "Tomorrow is all about communication. You'll be able to express complex ideas with clarity. A sibling or neighbor may have interesting news.",
+                month: "Creativity, romance, and self-expression are the themes this month. It's time to have some fun! A new hobby or romantic interest could appear. Let your inner child play.",
+                year: "Your career and public reputation are the biggest story of the year. Expect a major promotion, recognition, or a change in your professional path. Your hard work is finally paying off in a big way."
+            },
+            Libra: {
+                yesterday: "Balance and harmony were your goals. You may have spent time beautifying your surroundings or smoothing over a disagreement. A partnership was on your mind.",
+                today: "Relationships are in focus. Seek balance and harmony in your interactions with others. A compromise may be needed, and your diplomatic skills will be essential.",
+                tomorrow: "Your finances and personal resources are highlighted tomorrow. It's a good day to review your budget or consider a new source of income. Value your own talents.",
+                month: "This month is all about home and family. You may be redecorating, moving, or spending quality time with relatives. An emotional matter from the past comes up for healing.",
+                year: "This year is all about expanding your horizons. Travel, higher education, and new philosophies will be very appealing. You're breaking free from old limitations. A legal matter concludes favorably."
+            },
+            Scorpio: {
+                yesterday: "You were feeling intense and focused. You may have been investigating a mystery or diving deep into a subject that fascinates you. Trust your gut.",
+                today: "A transformative day. Let go of what no longer serves you to make room for powerful new energy. Your personal power and magnetism are strong. A secret may be revealed.",
+                tomorrow: "You'll be the center of attention tomorrow, even if you don't seek it. Your words have impact, so speak your truth clearly. A new idea is worth writing down.",
+                month: "Your mind is sharp this month. It's a busy time for communication, short trips, and learning. A contract or important conversation is highlighted. Speak your truth.",
+                year: "This is a year of deep transformation, Scorpio. You'll be dealing with shared finances, intimacy, and personal power. You're shedding an old skin. An inheritance or loan may be significant."
+            },
+            Sagittarius: {
+                yesterday: "You were feeling optimistic and adventurous. You may have been planning a trip or learning about a new philosophy. You needed freedom and space.",
+                today: "Adventure calls. Look for opportunities to expand your horizons, whether through travel or learning. Your optimistic outlook is contagious. Be mindful of over-promising.",
+                tomorrow: "Tomorrow is a day for quiet reflection. Take some time for yourself to recharge your batteries. Your intuition is strong, so listen to your inner voice.",
+                month: "This month, your focus is on your finances and personal values. A new opportunity to increase your income could appear. It's a good time to review your budget and your assets.",
+                year: "Partnerships are the main event this year! This applies to marriage, business partners, and close one-on-one relationships. You'll learn a lot about yourself through others. A new, significant person may enter your life."
+            },
+            Capricorn: {
+                yesterday: "Your ambition was high. You were focused on your long-term goals and responsibilities. A boss or authority figure may have played a key role.",
+                today: "Your career and public reputation are highlighted. Your hard work is paying off, so keep climbing. A leadership opportunity may arise. Stay disciplined and focused.",
+                tomorrow: "Your social life picks up tomorrow. Connecting with friends or a group will be fulfilling. Your unique ideas are well-received.",
+                month: "This is your power month, Capricorn! The spotlight is on you. It's a time for new beginnings, setting personal goals, and making a strong first impression. Use this fresh energy wisely.",
+                year: "Your daily routine and health are the big focus this year. You'll be motivated to create systems that support your well-being. Your work life will be busy, but you'll find great satisfaction in a job well done."
+            },
+            Aquarius: {
+                yesterday: "Your mind was on the bigger picture. You were thinking about your ideals and future plans. A conversation with a friend from a different background was insightful.",
+                today: "Connect with your community or friends. Your innovative ideas can make a big difference to the group. A humanitarian cause may call to you. Embrace your uniqueness.",
+                tomorrow: "All eyes are on your career tomorrow. Your achievements are recognized. This is a good time to ask for what you want or to launch a new professional project.",
+                month: "This month is a quiet one for you. Focus on rest, reflection, and inner work. Your intuition is high. A secret project or a hidden matter may come to light. Recharge your batteries.",
+                year: "What a fun year for you, Aquarius! Creativity, romance, and self-expression are massively highlighted. A new love affair or a creative project could be life-changing. It's time to play!"
+            },
+            Pisces: {
+                yesterday: "You were in a dreamy and compassionate state. You may have been lost in art, music, or spiritual thoughts. You felt a strong connection to others.",
+                today: "Listen to your dreams and intuition. It's a highly spiritual and creative day for you. Your compassion can help heal a situation. Be gentle with yourself.",
+                tomorrow: "Tomorrow, you'll feel a pull toward adventure and learning. Step out of your comfort zone and explore a new subject or place. Your perspective is expanding.",
+                month: "Your social life is buzzing this month! Connect with friends, groups, and your community. Your long-term hopes and dreams are in focus. A friend may need your help.",
+                year: "This year, the major theme is your home and family. You may move, renovate, or welcome a new addition to the family. You're putting down deep roots and finding your emotional foundation."
+            }
+        };
+
+        const horoscopeModal = document.getElementById('horoscope-modal');
+        const horoscopeModalCloseButton = document.getElementById('horoscope-modal-close-button');
+        const openHoroscopeModalButtons = document.querySelectorAll('.open-horoscope-modal');
+
+        const modalTitle = document.getElementById('horoscope-modal-title');
+        const modalIcon = document.getElementById('horoscope-modal-icon');
+
+        const tabButtons = horoscopeModal.querySelectorAll('.horoscope-tab-button');
+        const tabContents = horoscopeModal.querySelectorAll('.horoscope-tab-content');
+
+        const contentYesterday = document.getElementById('horoscope-content-yesterday');
+        const contentToday = document.getElementById('horoscope-content-today');
+        const contentTomorrow = document.getElementById('horoscope-content-tomorrow');
+        const contentMonth = document.getElementById('horoscope-content-month'); // New
+        const contentYear = document.getElementById('horoscope-content-year'); // New
+
+        openHoroscopeModalButtons.forEach(button => {
+            button.addEventListener('click', (e) => {
+                e.preventDefault();
+
+                const card = button.closest('.zodiac-card');
+                const sign = card.dataset.sign;
+                const signData = horoscopeData[sign];
+                const signIconSVG = card.querySelector('svg').outerHTML;
+
+                // 1. Populate Modal
+                modalTitle.textContent = sign;
+                modalIcon.innerHTML = signIconSVG;
+
+                contentYesterday.textContent = signData.yesterday;
+                contentToday.textContent = signData.today;
+                contentTomorrow.textContent = signData.tomorrow;
+                contentMonth.textContent = signData.month; // New
+                contentYear.textContent = signData.year; // New
+
+                // 2. Reset tabs to default (Yesterday)
+                resetTabs();
+
+                // 3. Show Modal
+                horoscopeModal.classList.remove('hidden');
+            });
+        });
+
+        // Function to close horoscope modal
+        const closeHoroscopeModal = () => {
+            horoscopeModal.classList.add('hidden');
+        }
+
+        horoscopeModalCloseButton.addEventListener('click', closeHoroscopeModal);
+
+        horoscopeModal.addEventListener('click', (e) => {
+            if (e.target === horoscopeModal) {
+                closeHoroscopeModal();
+            }
+        });
+
+        // --- Kundali Result Modal Functionality (New) ---
+        const kundaliResultModal = document.getElementById('kundali-result-modal');
+        const kundaliResultCloseButton = document.getElementById('kundali-result-close-button');
+
+        const closeKundaliResultModal = () => {
+            kundaliResultModal.classList.add('hidden');
+        }
+
+        kundaliResultCloseButton.addEventListener('click', closeKundaliResultModal);
+        kundaliResultModal.addEventListener('click', (e) => {
+            if (e.target === kundaliResultModal) {
+                closeKundaliResultModal();
+            }
+        });
+
+        // This function simulates a 2-second API call
+        function simulateAstroAPICall(name, dob, tob, pob) {
+            console.log("Simulating Astrology API call for:", { name, dob, tob, pob });
+
+            // In a real app, you'd fetch from your API here.
+            // We will return a Promise that resolves with mock data.
+            return new Promise(resolve => {
+                setTimeout(() => {
+                    // This is mock data. A real API would calculate this.
+                    const mockData = {
+                        name: name,
+                        ascendant: 'Leo',
+                        moonSign: 'Scorpio',
+                        planets: [
+                            { name: 'Sun (Su)', house: 1 },
+                            { name: 'Moon (Mo)', house: 4 },
+                            { name: 'Mars (Ma)', house: 3 },
+                            { name: 'Mercury (Me)', house: 12 },
+                            { name: 'Jupiter (Ju)', house: 7 },
+                            { name: 'Venus (Ve)', house: 11 },
+                            { name: 'Saturn (Sa)', house: 6 },
+                            { name: 'Rahu (Ra)', house: 5 },
+                            { name: 'Ketu (Ke)', house: 11 }
+                        ]
+                    };
+                    console.log("Mock API call returned:", mockData);
+                    resolve(mockData);
+                }, 2000); // 2-second delay
+            });
+        }
+
+        // This function populates the Kundali modal with data
+        function populateKundaliModal(data) {
+            document.getElementById('kundali-result-name').textContent = data.name;
+            document.getElementById('kundali-result-ascendant').textContent = data.ascendant;
+            document.getElementById('kundali-result-moonSign').textContent = data.moonSign;
+
+            const planetsTable = document.getElementById('kundali-planets-table');
+            planetsTable.innerHTML = ''; // Clear old data
+
+            data.planets.forEach(planet => {
+                const row = document.createElement('tr');
+                row.className = 'border-b border-gray-700/50';
+                row.innerHTML = `
+                        <td class="p-3">${planet.name}</td>
+                        <td class="p-3">${planet.house}</td>
+                    `;
+                planetsTable.appendChild(row);
+            });
+
+            // Draw the chart
+            drawKundaliChart(data.planets);
+        }
+
+        // This function draws the North Indian Kundali chart
+        function drawKundaliChart(planets) {
+            const svg = document.getElementById('kundali-chart-svg');
+            svg.innerHTML = ''; // Clear previous chart
+
+            // 12 House coordinates (pre-calculated centers for text)
+            const houseCoords = [
+                { x: 150, y: 45 },  // House 1 (Top)
+                { x: 75, y: 75 },   // House 2
+                { x: 45, y: 150 },  // House 3
+                { x: 75, y: 225 },  // House 4
+                { x: 150, y: 255 }, // House 5
+                { x: 225, y: 225 }, // House 6
+                { x: 255, y: 150 }, // House 7
+                { x: 225, y: 75 },  // House 8
+                { x: 195, y: 120 }, // House 9 (center-top-right)
+                { x: 105, y: 120 }, // House 10 (center-top-left)
+                { x: 105, y: 180 }, // House 11 (center-bottom-left)
+                { x: 195, y: 180 }  // House 12 (center-bottom-right)
+            ];
+
+            // Draw the chart lines (North Indian Style)
+            const lines = [
+                [10, 10, 290, 10],   // Top
+                [290, 10, 290, 290], // Right
+                [290, 290, 10, 290], // Bottom
+                [10, 290, 10, 10],   // Left
+                [10, 10, 290, 290],   // Diag \
+                [290, 10, 10, 290],   // Diag /
+                [150, 10, 10, 150],
+                [150, 10, 290, 150],
+                [10, 150, 150, 290],
+                [150, 290, 290, 150]
+            ];
+
+            lines.forEach(l => {
+                const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                line.setAttribute('x1', l[0]);
+                line.setAttribute('y1', l[1]);
+                line.setAttribute('x2', l[2]);
+                line.setAttribute('y2', l[3]);
+                svg.appendChild(line);
+            });
+
+            // Write "1" in house 1 to show Ascendant
+            const ascText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+            ascText.setAttribute('x', 150);
+            ascText.setAttribute('y', 80); // Adjusted position for house 1
+            ascText.setAttribute('fill', 'rgb(192 132 252)');
+            ascText.setAttribute('font-size', '12');
+            ascText.setAttribute('text-anchor', 'middle');
+            ascText.textContent = 'As';
+            svg.appendChild(ascText);
+
+            // Place planets in houses
+            let housePlanetCount = {}; // To stack planets in the same house
+            planets.forEach(planet => {
+                const houseIndex = planet.house - 1;
+                const coords = houseCoords[houseIndex];
+
+                // Count how many planets are already in this house to offset them
+                if (!housePlanetCount[planet.house]) {
+                    housePlanetCount[planet.house] = 0;
+                }
+
+                const yOffset = housePlanetCount[planet.house] * 14; // Stack planets
+
+                const planetText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                planetText.setAttribute('x', coords.x);
+                planetText.setAttribute('y', coords.y + yOffset);
+                planetText.setAttribute('fill', 'rgb(229 231 235)');
+                planetText.setAttribute('font-size', '12');
+                planetText.setAttribute('text-anchor', 'middle');
+                planetText.textContent = planet.name.split(' ')[0]; // Just 'Sun', 'Moon', etc.
+                svg.appendChild(planetText);
+
+                housePlanetCount[planet.house]++;
+            });
+        }
+
+        // Function to handle tab switching
+        tabButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                const tabId = button.dataset.tab;
+
+                // 1. Update button styles
+                tabButtons.forEach(btn => {
+                    btn.classList.remove('border-purple-500', 'text-purple-400');
+                    btn.classList.add('border-transparent', 'text-gray-400', 'hover:text-gray-300', 'hover:border-gray-500');
+                });
+                button.classList.add('border-purple-500', 'text-purple-400');
+                button.classList.remove('border-transparent', 'text-gray-400', 'hover:text-gray-300', 'hover:border-gray-500');
+
+                // 2. Show/Hide content
+                tabContents.forEach(content => {
+                    content.classList.add('hidden');
+                });
+                document.getElementById(`horoscope-content-${tabId}`).classList.remove('hidden');
+            });
+        });
+
+        // Function to reset tabs to default state
+        function resetTabs() {
+            tabButtons.forEach((button, index) => {
+                const tabId = button.dataset.tab;
+                const content = document.getElementById(`horoscope-content-${tabId}`);
+
+                if (index === 0) { // First tab ("Yesterday")
+                    button.classList.add('border-purple-500', 'text-purple-400');
+                    button.classList.remove('border-transparent', 'text-gray-400', 'hover:text-gray-300', 'hover:border-gray-500');
+                    content.classList.remove('hidden');
+                } else {
+                    button.classList.remove('border-purple-500', 'text-purple-400');
+                    button.classList.add('border-transparent', 'text-gray-400', 'hover:text-gray-300', 'hover:border-gray-500');
+                    content.classList.add('hidden');
+                }
+            });
+        }
+
+    });
+</script>
+
+</body>
+</html>
+
+
